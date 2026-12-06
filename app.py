@@ -12,7 +12,12 @@ from functools import wraps
 import io
 import os
 import re
+import sys
 import uuid
+
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+if BASE_DIR not in sys.path:
+    sys.path.insert(0, BASE_DIR)
 
 from flask import (
     Flask,
@@ -58,7 +63,6 @@ from database import (
 from disease_model import predict_disease
 from model import CROP_KNOWLEDGE, SOIL_TYPES, predict_crop
 
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DISEASE_UPLOAD_DIR = os.path.join(BASE_DIR, "static", "uploads", "diseases")
 SAMPLE_LEAF_DIR = os.path.join(BASE_DIR, "static", "images", "samples")
 ALLOWED_IMAGE_EXTENSIONS = {"png", "jpg", "jpeg", "webp", "bmp"}
