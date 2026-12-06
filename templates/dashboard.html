@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard | AI Based Crop Recomendation And Plant Disese Finding System</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    {% set active_page = 'dashboard' %}
+    {% include '_navbar.html' %}
+
+    <main class="container py-4 py-lg-5 fade-in-up" style="max-width: 1140px;">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }} alert-dismissible fade show auto-dismiss" role="alert">
+                        {{ message }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <!-- Simple Greeting Strip -->
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+            <div>
+                <div class="small text-uppercase fw-bold text-success tracking-wide mb-1">
+                    <i class="bi bi-leaf-fill me-1"></i>Farm Workspace
+                </div>
+                <h1 class="h2 fw-bold mb-1">Welcome, {{ user.username }}</h1>
+                <p class="text-muted small mb-0">{{ user.full_name }} &bull; {{ user.email }}</p>
+            </div>
+            <div class="d-flex flex-wrap align-items-center gap-2">
+                <div class="bento-pill-summary d-flex align-items-center gap-3 px-3 py-2">
+                    <span><strong class="text-success">{{ total_recommendations }}</strong> Crops</span>
+                    <span class="text-muted">&middot;</span>
+                    <span><strong class="text-success">{{ total_disease_scans }}</strong> Scans</span>
+                    <span class="text-muted">&middot;</span>
+                    <span><strong class="text-success">{{ confirmed_bookings }}</strong> Bookings</span>
+                </div>
+                <a href="{{ url_for('logout') }}" class="btn btn-outline-danger btn-sm px-3 py-2 rounded-3 fw-semibold">
+                    <i class="bi bi-box-arrow-right me-1"></i>Logout
+                </a>
+            </div>
+        </div>
+
+        <!-- Expert Notification Strip (when unread notifications exist) -->
+        {% if unread_notification_count > 0 and recent_notifications %}
+            <div class="agro-card p-3 mb-4 border-success-subtle bg-success-subtle d-flex flex-wrap justify-content-between align-items-center gap-3">
+                <div class="d-flex align-items-center gap-3">
+                    <span class="stat-icon-box bg-white text-success" style="width:42px;height:42px;font-size:1.15rem;">
+                        <i class="bi bi-bell-fill"></i>
+                    </span>
+                    <div>
+                        <div class="fw-bold text-dark small">
+                            {{ unread_notification_count }} New Agriculture Expert Notification{{ 's' if unread_notification_count > 1 else '' }}
+                        </div>
+                        <div class="small text-muted">
+                            <strong>{{ recent_notifications[0].title }}:</strong> {{ recent_notifications[0].message }}
+                        </div>
+                    </div>
+                </div>
+                <a href="{{ url_for('experts') }}" class="btn btn-agro btn-sm rounded-pill px-3">
+                    <i class="bi bi-chat-dots me-1"></i>Open Conversation
+                </a>
+            </div>
+        {% endif %}
+
+        <!-- Unique Simple Bento Grid -->
+        <div class="row g-4 mb-5 align-items-stretch">
+            <!-- Primary Action 1: AI Crop Recommendation -->
+            <div class="col-lg-4 col-md-6">
+                <a href="{{ url_for('recommendation') }}" class="bento-tile bento-tile-featured p-4 h-100 d-flex flex-column justify-content-between text-decoration-none">
+                    <div>
+                        <div class="d-flex justify-content-between align-items-start mb-4">
+                            <span class="bento-icon-light"><i class="bi bi-cpu"></i></span>
+                            <span class="badge bg-white bg-opacity-25 text-white rounded-pill px-3 py-1">AI Predictor</span>
+                        </div>
+                        <h4 class="fw-bold text-white mb-2">Crop Recommendation</h4>
+                        <p class="text-white-50 small mb-3">
+                            Predict the best crop from your soil N-P-K, pH, rainfall, and weather.
+                        </p>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center pt-3 border-top border-white border-opacity-25">
+                        <span class="small text-white-50">Latest: <strong class="text-white">{{ latest_crop }}</strong></span>
+                        <span class="btn btn-light btn-sm text-success fw-bold rounded-pill px-3">
+                            Predict <i class="bi bi-arrow-right ms-1"></i>
+                        </span>
+                    </div>
+                </a>
+            </div>
+
+            <!-- Primary Action 2: Leaf Disease & Pesticides -->
+            <div class="col-lg-4 col-md-6">
+                <a href="{{ url_for('disease_detection') }}" class="bento-tile bento-tile-clean p-4 h-100 d-flex flex-column justify-content-between text-decoration-none">
+                    <div>
+                        <div class="d-flex justify-content-between align-items-start mb-4">
+                            <span class="stat-icon-box"><i class="bi bi-camera"></i></span>
+                            <span class="badge bg-success-subtle text-success rounded-pill px-3 py-1">Camera &amp; Upload</span>
+                        </div>
+                        <h4 class="fw-bold text-dark mb-2">Disease &amp; Pesticides</h4>
+                        <p class="text-muted small mb-3">
+                            Scan a leaf with your camera or upload an image to get crop-specific pesticides.
+                        </p>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center pt-3 border-top">
+                        <span class="small text-muted">Latest: <strong class="text-success">{{ latest_disease }}</strong></span>
+                        <span class="btn btn-agro btn-sm rounded-pill px-3">
+                            Scan Leaf <i class="bi bi-arrow-right ms-1"></i>
+                        </span>
+                    </div>
+                </a>
+            </div>
+
+            <!-- Compact Quick Links Column -->
+            <div class="col-lg-4">
+                <div class="d-flex flex-column gap-3 h-100">
+                    <a href="#my-recommendations" class="bento-mini-row p-3 d-flex align-items-center justify-content-between text-decoration-none">
+                        <div class="d-flex align-items-center gap-3">
+                            <span class="stat-icon-box" style="width:44px;height:44px;font-size:1.2rem;"><i class="bi bi-journal-check"></i></span>
+                            <div>
+                                <div class="fw-bold text-dark">My Recommendations</div>
+                                <div class="small text-muted">{{ total_recommendations }} saved soil reports</div>
+                            </div>
+                        </div>
+                        <i class="bi bi-chevron-down text-success"></i>
+                    </a>
+
+                    <a href="{{ url_for('experts') }}" class="bento-mini-row p-3 d-flex align-items-center justify-content-between text-decoration-none">
+                        <div class="d-flex align-items-center gap-3">
+                            <span class="stat-icon-box" style="width:44px;height:44px;font-size:1.2rem;"><i class="bi bi-person-lines-fill"></i></span>
+                            <div>
+                                <div class="fw-bold text-dark d-flex align-items-center gap-2">
+                                    Agriculture Experts
+                                    {% if unread_notification_count > 0 %}
+                                        <span class="badge bg-warning text-dark rounded-pill" style="font-size:0.7rem;">{{ unread_notification_count }} new</span>
+                                    {% endif %}
+                                </div>
+                                <div class="small text-muted">Contact, chat &amp; expert alerts</div>
+                            </div>
+                        </div>
+                        <i class="bi bi-arrow-right text-success"></i>
+                    </a>
+
+                    <a href="{{ url_for('booking') }}" class="bento-mini-row p-3 d-flex align-items-center justify-content-between text-decoration-none">
+                        <div class="d-flex align-items-center gap-3">
+                            <span class="stat-icon-box" style="width:44px;height:44px;font-size:1.2rem;"><i class="bi bi-calendar2-plus"></i></span>
+                            <div>
+                                <div class="fw-bold text-dark">Book Farm Service</div>
+                                <div class="small text-muted">Soil test, agronomist &amp; spray</div>
+                            </div>
+                        </div>
+                        <i class="bi bi-arrow-right text-success"></i>
+                    </a>
+
+                    <a href="{{ url_for('booking_history') }}" class="bento-mini-row p-3 d-flex align-items-center justify-content-between text-decoration-none">
+                        <div class="d-flex align-items-center gap-3">
+                            <span class="stat-icon-box" style="width:44px;height:44px;font-size:1.2rem;"><i class="bi bi-clock-history"></i></span>
+                            <div>
+                                <div class="fw-bold text-dark">Booking History</div>
+                                <div class="small text-muted">{{ total_bookings }} total ({{ confirmed_bookings }} confirmed)</div>
+                            </div>
+                        </div>
+                        <i class="bi bi-arrow-right text-success"></i>
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Clean Tabbed History: My Recommendations & Leaf Scans -->
+        <section id="my-recommendations" class="agro-card p-4">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+                <ul class="nav nav-pills bg-light p-1 rounded-3" id="dashboardHistoryTabs" role="tablist">
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link active fw-semibold" id="rec-tab" data-bs-toggle="pill"
+                                data-bs-target="#rec-pane" type="button" role="tab" aria-selected="true">
+                            <i class="bi bi-flower2 me-1"></i>My Recommendations ({{ total_recommendations }})
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link fw-semibold" id="scan-tab" data-bs-toggle="pill"
+                                data-bs-target="#scan-pane" type="button" role="tab" aria-selected="false">
+                            <i class="bi bi-camera me-1"></i>Leaf Scans ({{ total_disease_scans }})
+                        </button>
+                    </li>
+                </ul>
+                <a href="{{ url_for('recommendation') }}" class="btn btn-agro btn-sm rounded-pill px-3">
+                    <i class="bi bi-plus-lg me-1"></i>New Recommendation
+                </a>
+            </div>
+
+            <div class="tab-content">
+                <!-- Tab 1: My Recommendations -->
+                <div class="tab-pane fade show active" id="rec-pane" role="tabpanel" aria-labelledby="rec-tab">
+                    {% if recommendations %}
+                        <div class="table-responsive">
+                            <table class="table table-hover table-agro align-middle mb-0">
+                                <thead>
+                                    <tr>
+                                        <th>Crop</th>
+                                        <th>N-P-K</th>
+                                        <th>Climate</th>
+                                        <th>Soil &amp; Location</th>
+                                        <th>Date</th>
+                                        <th class="text-end">Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for rec in recommendations %}
+                                        <tr>
+                                            <td>
+                                                <span class="badge bg-success-subtle text-success border border-success-subtle px-3 py-2">
+                                                    {{ rec.recommended_crop }}
+                                                </span>
+                                            </td>
+                                            <td class="small fw-semibold">
+                                                {{ rec.nitrogen | round(0) | int }} / {{ rec.phosphorus | round(0) | int }} / {{ rec.potassium | round(0) | int }}
+                                            </td>
+                                            <td class="small text-muted">
+                                                {{ rec.temperature | round(1) }}°C &bull; pH {{ rec.ph | round(1) }} &bull; {{ rec.rainfall | round(0) | int }} mm
+                                            </td>
+                                            <td class="small">
+                                                <span class="fw-semibold">{{ rec.soil_type }}</span> &middot;
+                                                <span class="text-muted">{{ rec.location }}</span>
+                                            </td>
+                                            <td class="small text-muted">{{ rec.created_at }}</td>
+                                            <td class="text-end">
+                                                <a href="{{ url_for('booking', crop=rec.recommended_crop, location=rec.location) }}"
+                                                   class="btn btn-outline-agro btn-sm rounded-pill px-3">
+                                                    Book
+                                                </a>
+                                            </td>
+                                        </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    {% else %}
+                        <div class="text-center py-5">
+                            <i class="bi bi-seedling fs-1 text-success opacity-50"></i>
+                            <h6 class="mt-3 fw-semibold">No crop recommendations yet</h6>
+                            <p class="text-muted small mb-3">Run your first soil analysis to see saved predictions here.</p>
+                            <a href="{{ url_for('recommendation') }}" class="btn btn-agro btn-sm rounded-pill px-4">Start Now</a>
+                        </div>
+                    {% endif %}
+                </div>
+
+                <!-- Tab 2: Recent Leaf Disease Scans -->
+                <div class="tab-pane fade" id="scan-pane" role="tabpanel" aria-labelledby="scan-tab">
+                    {% if disease_scans %}
+                        <div class="table-responsive">
+                            <table class="table table-hover table-agro align-middle mb-0">
+                                <thead>
+                                    <tr>
+                                        <th>Leaf</th>
+                                        <th>Crop</th>
+                                        <th>Diagnosis</th>
+                                        <th>Confidence</th>
+                                        <th>Severity</th>
+                                        <th>Date</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for scan in disease_scans %}
+                                        <tr>
+                                            <td>
+                                                <img src="{{ url_for('static', filename='uploads/diseases/' + scan.image_filename) }}"
+                                                     alt="Leaf {{ scan.id }}" class="rounded border" width="44" height="44" style="object-fit: cover;">
+                                            </td>
+                                            <td class="small fw-semibold">{{ scan.crop_name }}</td>
+                                            <td>
+                                                <span class="badge {% if scan.predicted_disease == 'Healthy' %}bg-success-subtle text-success{% else %}bg-warning-subtle text-dark{% endif %} px-3 py-2">
+                                                    {{ scan.predicted_disease }}
+                                                </span>
+                                            </td>
+                                            <td class="small fw-bold text-success">{{ scan.confidence }}%</td>
+                                            <td class="small">{{ scan.severity }}</td>
+                                            <td class="small text-muted">{{ scan.created_at }}</td>
+                                        </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    {% else %}
+                        <div class="text-center py-5">
+                            <i class="bi bi-camera fs-1 text-success opacity-50"></i>
+                            <h6 class="mt-3 fw-semibold">No leaf scans yet</h6>
+                            <p class="text-muted small mb-3">Scan a plant leaf with your camera or upload an image.</p>
+                            <a href="{{ url_for('disease_detection') }}" class="btn btn-agro btn-sm rounded-pill px-4">Open Scanner</a>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="agro-footer py-3 text-center small">
+        <div class="container">
+            AI Based Crop Recomendation And Plant Disese Finding System &copy; 2026
+        </div>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="{{ url_for('static', filename='js/script.js') }}"></script>
+</body>
+</html>

@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" width="800" height="500" fill="none">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#e9f7ef"/>
+      <stop offset="100%" stop-color="#ffffff"/>
+    </linearGradient>
+    <linearGradient id="hill1" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#198754"/>
+      <stop offset="100%" stop-color="#0f5132"/>
+    </linearGradient>
+    <linearGradient id="hill2" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#2fb380"/>
+      <stop offset="100%" stop-color="#198754"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="500" rx="28" fill="url(#sky)"/>
+  <circle cx="640" cy="105" r="46" fill="#ffd166" fill-opacity="0.7"/>
+  <circle cx="640" cy="105" r="64" fill="#ffd166" fill-opacity="0.2"/>
+  <path d="M0 325C160 260 310 280 480 330C620 370 710 315 800 290V500H0V325Z" fill="#a3cfbb" fill-opacity="0.55"/>
+  <path d="M0 360C180 315 360 365 530 345C660 330 740 355 800 340V500H0V360Z" fill="url(#hill2)"/>
+  <path d="M0 415C210 370 430 435 800 385V500H0V415Z" fill="url(#hill1)"/>
+  <!-- Smart sensor / sprout -->
+  <g transform="translate(220, 210)">
+    <line x1="0" y1="150" x2="0" y2="65" stroke="#0f5132" stroke-width="7" stroke-linecap="round"/>
+    <path d="M0 95C-45 95 -62 60 -52 38C-22 38 0 60 0 95Z" fill="#20c997" stroke="#0f5132" stroke-width="3"/>
+    <path d="M0 78C45 78 62 43 52 21C22 21 0 43 0 78Z" fill="#198754" stroke="#0f5132" stroke-width="3"/>
+    <circle cx="0" cy="40" r="14" fill="#ffffff" stroke="#0f5132" stroke-width="3"/>
+    <circle cx="0" cy="40" r="5" fill="#198754"/>
+    <path d="M-24 22C-10 8 10 8 24 22" stroke="#198754" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="4 4"/>
+  </g>
+  <!-- Data cards floating -->
+  <g transform="translate(390, 145)">
+    <rect width="260" height="120" rx="18" fill="#ffffff" stroke="#d1e7dd" stroke-width="2"/>
+    <circle cx="38" cy="38" r="16" fill="#e9f7ef"/>
+    <path d="M32 38L36 42L45 33" stroke="#198754" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="68" y="26" width="140" height="10" rx="5" fill="#146c43"/>
+    <rect x="68" y="44" width="96" height="8" rx="4" fill="#a3cfbb"/>
+    <rect x="26" y="76" width="60" height="22" rx="8" fill="#e9f7ef"/>
+    <rect x="98" y="76" width="60" height="22" rx="8" fill="#e9f7ef"/>
+    <rect x="170" y="76" width="60" height="22" rx="8" fill="#198754"/>
+  </g>
+</svg>

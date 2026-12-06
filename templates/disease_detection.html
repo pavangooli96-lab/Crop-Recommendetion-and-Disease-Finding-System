@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Disease Detection | AI Based Crop Recomendation And Plant Disese Finding System</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    {% set active_page = 'disease_detection' %}
+    {% include '_navbar.html' %}
+
+    <main class="container py-4 fade-in-up">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }} alert-dismissible fade show auto-dismiss" role="alert">
+                        {{ message }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <div class="row g-4 mb-4">
+            <!-- Left: Upload / Live Camera Form -->
+            <div class="col-lg-6">
+                <div class="agro-card p-4 h-100">
+                    <div class="d-flex align-items-center justify-content-between mb-3">
+                        <div>
+                            <h3 class="fw-bold text-success mb-1">
+                                <i class="bi bi-bug-fill me-2"></i>Plant Disease Detection
+                            </h3>
+                            <p class="text-muted small mb-0">
+                                Upload a leaf photo or use your live camera to diagnose plant diseases
+                            </p>
+                        </div>
+                        <span class="badge bg-success-subtle text-success border border-success-subtle px-3 py-2">
+                            CV + ML Vision
+                        </span>
+                    </div>
+
+                    <form method="POST" action="{{ url_for('disease_detection') }}" enctype="multipart/form-data" id="diseaseForm">
+                        <input type="hidden" name="captured_image" id="captured_image" value="">
+                        <input type="hidden" name="sample_image" id="sample_image" value="">
+
+                        <!-- Crop Context -->
+                        <div class="mb-3">
+                            <label for="crop_name" class="form-label fw-semibold">
+                                Select Crop <span class="text-muted fw-normal small">(for Crop-Specific Pesticides)</span>
+                            </label>
+                            <select class="form-select" id="crop_name" name="crop_name">
+                                <option value="General / Auto-Detect" {% if selected_crop == 'General / Auto-Detect' %}selected{% endif %}>General / Auto-Detect</option>
+                                {% for crop in crops %}
+                                    <option value="{{ crop }}" {% if selected_crop == crop %}selected{% endif %}>{{ crop }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <!-- Mode Switch Tabs: Upload vs Live Camera -->
+                        <ul class="nav nav-pills nav-fill bg-light p-1 rounded-3 mb-3" id="inputModeTabs" role="tablist">
+                            <li class="nav-item" role="presentation">
+                                <button class="nav-link active fw-semibold text-success" id="tab-camera-btn" data-bs-toggle="pill"
+                                        data-bs-target="#tab-camera" type="button" role="tab" aria-controls="tab-camera" aria-selected="true">
+                                    <i class="bi bi-camera-video me-1"></i>Use Camera
+                                </button>
+                            </li>
+                            <li class="nav-item" role="presentation">
+                                <button class="nav-link fw-semibold text-success" id="tab-upload-btn" data-bs-toggle="pill"
+                                        data-bs-target="#tab-upload" type="button" role="tab" aria-controls="tab-upload" aria-selected="false">
+                                    <i class="bi bi-cloud-upload me-1"></i>Upload Image
+                                </button>
+                            </li>
+                        </ul>
+
+                        <div class="tab-content" id="inputModeContent">
+                            <!-- Tab 1: Live Camera Option -->
+                            <div class="tab-pane fade show active" id="tab-camera" role="tabpanel" aria-labelledby="tab-camera-btn">
+                                <div class="camera-stage rounded-4 border bg-dark text-white position-relative overflow-hidden mb-3">
+                                    <video id="cameraVideo" class="w-100 d-none" autoplay playsinline muted></video>
+                                    <canvas id="cameraCanvas" class="d-none"></canvas>
+                                    <img id="capturedPreview" src="" alt="Captured Leaf Preview" class="w-100 d-none object-fit-contain" style="max-height: 290px;">
+
+                                    <div id="cameraPlaceholder" class="p-4 text-center">
+                                        <i class="bi bi-camera-fill fs-1 text-success"></i>
+                                        <h6 class="mt-2 mb-1 fw-semibold">Live Leaf Camera Scanner</h6>
+                                        <p class="small text-white-50 mb-0">
+                                            Click <strong>Start Camera</strong>, center the leaf in good light, then click <strong>Capture Photo</strong>.
+                                        </p>
+                                    </div>
+
+                                    <!-- Alignment guide shown while camera is live -->
+                                    <div id="cameraGuide" class="camera-guide d-none">
+                                        <span>Align leaf inside frame</span>
+                                    </div>
+                                </div>
+
+                                <div id="cameraStatusAlert" class="alert alert-warning py-2 small d-none" role="alert"></div>
+
+                                <div class="d-flex flex-wrap gap-2 mb-3">
+                                    <button type="button" class="btn btn-agro flex-fill" id="startCameraBtn">
+                                        <i class="bi bi-camera-video me-1"></i>Start Camera
+                                    </button>
+                                    <button type="button" class="btn btn-warning fw-semibold flex-fill d-none" id="capturePhotoBtn">
+                                        <i class="bi bi-camera me-1"></i>Capture Photo
+                                    </button>
+                                    <button type="button" class="btn btn-outline-agro d-none" id="switchCameraBtn" title="Switch Front/Back Camera">
+                                        <i class="bi bi-arrow-repeat me-1"></i>Flip
+                                    </button>
+                                    <button type="button" class="btn btn-outline-secondary d-none" id="retakePhotoBtn">
+                                        <i class="bi bi-arrow-counterclockwise me-1"></i>Retake
+                                    </button>
+                                    <button type="button" class="btn btn-outline-danger d-none" id="stopCameraBtn">
+                                        <i class="bi bi-stop-circle me-1"></i>Stop
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Tab 2: Upload Leaf Image -->
+                            <div class="tab-pane fade" id="tab-upload" role="tabpanel" aria-labelledby="tab-upload-btn">
+                                <div class="upload-dropzone border rounded-4 p-4 text-center mb-3">
+                                    <i class="bi bi-image fs-1 text-success"></i>
+                                    <h6 class="mt-2 fw-semibold">Choose or Drop a Leaf Photo</h6>
+                                    <p class="small text-muted mb-3">Supports PNG, JPG, JPEG, WEBP (max 10 MB)</p>
+                                    <input class="form-control" type="file" id="leaf_image" name="leaf_image"
+                                           accept="image/*">
+                                    <div id="uploadPreviewWrap" class="mt-3 d-none">
+                                        <img id="uploadPreviewImg" src="" alt="Uploaded Leaf Preview" class="img-fluid rounded-3 border shadow-sm" style="max-height: 220px;">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Quick Sample Leaves for Testing -->
+                        <div class="bg-light border rounded-3 p-2 px-3 mb-3">
+                            <div class="small fw-semibold text-muted mb-2">
+                                <i class="bi bi-lightning-charge text-success me-1"></i>Quick Sample Leaf Test (Optional):
+                            </div>
+                            <div class="d-flex flex-wrap gap-2">
+                                <button type="button" class="btn btn-sm btn-outline-agro sample-leaf-btn" data-sample="healthy_leaf.png">Healthy Leaf</button>
+                                <button type="button" class="btn btn-sm btn-outline-agro sample-leaf-btn" data-sample="leaf_blight.png">Leaf Blight</button>
+                                <button type="button" class="btn btn-sm btn-outline-agro sample-leaf-btn" data-sample="powdery_mildew.png">Powdery Mildew</button>
+                                <button type="button" class="btn btn-sm btn-outline-agro sample-leaf-btn" data-sample="leaf_rust.png">Leaf Rust</button>
+                            </div>
+                        </div>
+
+                        <div class="d-grid">
+                            <button type="submit" class="btn btn-agro btn-lg" id="detectDiseaseBtn">
+                                <i class="bi bi-search-heart me-2"></i>Detect Disease
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Right: Diagnosis Result -->
+            <div class="col-lg-6">
+                {% if result %}
+                    <div class="agro-card p-4 h-100 fade-in-up">
+                        <div class="result-crop-header mb-4">
+                            <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
+                                <div>
+                                    <span class="badge bg-white text-success rounded-pill px-3 py-1 mb-2 fw-semibold">
+                                        <i class="bi bi-shield-plus me-1"></i>AI Leaf Diagnosis ({{ capture_source | title }})
+                                    </span>
+                                    <h2 class="h3 fw-bold mb-1">{{ result.display_name }}</h2>
+                                    <div class="d-flex align-items-center gap-2 mt-2">
+                                        <span class="small text-white-50">Severity:</span>
+                                        {% if result.severity == 'None' %}
+                                            <span class="badge bg-light text-success">Healthy / None</span>
+                                        {% elif result.severity == 'High' %}
+                                            <span class="badge bg-danger">High</span>
+                                        {% else %}
+                                            <span class="badge bg-warning text-dark">{{ result.severity }}</span>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                                <div class="text-end bg-white bg-opacity-10 rounded-3 px-3 py-2">
+                                    <div class="small text-white-50">Confidence</div>
+                                    <div class="fs-3 fw-bold">{{ result.confidence }}%</div>
+                                </div>
+                            </div>
+                            <div class="mt-3">
+                                <div class="progress bg-white bg-opacity-25" style="height: 10px;">
+                                    <div class="progress-bar bg-warning" role="progressbar"
+                                         style="width: {{ result.confidence }}%;"
+                                         aria-valuenow="{{ result.confidence }}" aria-valuemin="0" aria-valuemax="100"></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Analyzed Photo & CV Metrics -->
+                        <div class="row g-3 align-items-center mb-3">
+                            {% if image_url %}
+                                <div class="col-sm-5 text-center">
+                                    <img src="{{ image_url }}" alt="Scanned Leaf" class="img-fluid rounded-3 border shadow-sm" style="max-height: 170px;">
+                                </div>
+                            {% endif %}
+                            <div class="{% if image_url %}col-sm-7{% else %}col-12{% endif %}">
+                                <div class="row g-2 small">
+                                    <div class="col-6">
+                                        <div class="info-pill p-2">
+                                            <div class="text-muted">Healthy Green</div>
+                                            <div class="fw-bold text-success fs-6">{{ result.metrics.healthy_green_pct }}%</div>
+                                        </div>
+                                    </div>
+                                    <div class="col-6">
+                                        <div class="info-pill p-2">
+                                            <div class="text-muted">Affected Area</div>
+                                            <div class="fw-bold text-danger fs-6">{{ result.metrics.affected_area_pct }}%</div>
+                                        </div>
+                                    </div>
+                                    <div class="col-6">
+                                        <div class="info-pill p-2">
+                                            <div class="text-muted">Leaf Coverage</div>
+                                            <div class="fw-bold text-dark fs-6">{{ result.metrics.leaf_coverage_pct }}%</div>
+                                        </div>
+                                    </div>
+                                    <div class="col-6">
+                                        <div class="info-pill p-2">
+                                            <div class="text-muted">Lesion Spots</div>
+                                            <div class="fw-bold text-dark fs-6">{{ result.metrics.spot_count }}</div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <h6 class="fw-bold text-success mb-1"><i class="bi bi-info-circle me-1"></i>Diagnosis Summary</h6>
+                            <p class="small text-muted mb-2">{{ result.description }}</p>
+                            <div class="small"><strong>Probable Causes:</strong> <span class="text-muted">{{ result.causes }}</span></div>
+                        </div>
+
+                        <div class="info-pill mb-3" style="height: auto;">
+                            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+                                <h6 class="fw-bold text-success mb-0">
+                                    <i class="bi bi-droplet-fill me-1"></i>Recommended Pesticides for {{ result.pesticide_plan.crop }}
+                                </h6>
+                                {% if result.pesticide_plan.is_generic %}
+                                    <span class="badge bg-warning-subtle text-dark border border-warning-subtle">
+                                        Tip: Select a crop for crop-specific dosage
+                                    </span>
+                                {% else %}
+                                    <span class="badge bg-success text-white">Crop-Specific Protocol</span>
+                                {% endif %}
+                            </div>
+
+                            <div class="d-grid gap-2 mb-2">
+                                {% for pest in result.pesticide_plan.pesticides %}
+                                    <div class="bg-white border rounded-3 p-2 px-3">
+                                        <div class="d-flex justify-content-between align-items-start flex-wrap gap-1">
+                                            <span class="fw-bold text-dark small">{{ pest.name }}</span>
+                                            <span class="badge bg-success-subtle text-success border border-success-subtle">{{ pest.type }}</span>
+                                        </div>
+                                        <div class="small text-muted mt-1">
+                                            <strong>Dosage:</strong> {{ pest.dosage }} &bull;
+                                            <strong>Interval:</strong> {{ pest.interval }}
+                                        </div>
+                                        <div class="small text-muted">
+                                            <strong>Target:</strong> {{ pest.target }}
+                                        </div>
+                                    </div>
+                                {% endfor %}
+                            </div>
+
+                            <div class="small mb-1">
+                                <strong class="text-success"><i class="bi bi-flower3 me-1"></i>Organic / Bio-Pesticide Option:</strong>
+                                <span class="text-muted">{{ result.pesticide_plan.organic }}</span>
+                            </div>
+                            <div class="small">
+                                <strong class="text-danger"><i class="bi bi-exclamation-triangle me-1"></i>Safety Note:</strong>
+                                <span class="text-muted">{{ result.pesticide_plan.safety }}</span>
+                            </div>
+                        </div>
+
+                        <div class="info-pill mb-3" style="height: auto;">
+                            <h6 class="fw-bold text-success mb-2"><i class="bi bi-capsule me-1"></i>Treatment &amp; Prevention</h6>
+                            <ul class="small text-muted mb-2 ps-3 d-grid gap-1">
+                                {% for step in result.treatment %}
+                                    <li>{{ step }}</li>
+                                {% endfor %}
+                            </ul>
+                            <div class="small"><strong>Prevention:</strong> <span class="text-muted">{{ result.prevention }}</span></div>
+                        </div>
+
+                        {% if result.alternatives %}
+                            <div class="mb-3">
+                                <div class="small fw-bold text-muted mb-2">Model Class Probabilities:</div>
+                                <div class="d-flex flex-wrap gap-2">
+                                    {% for alt in result.alternatives %}
+                                        <span class="badge bg-light text-dark border px-3 py-2">
+                                            {{ alt.disease }}: <strong class="text-success">{{ alt.confidence }}%</strong>
+                                        </span>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                        {% endif %}
+
+                        <div class="d-flex flex-wrap gap-2">
+                            <a href="{{ url_for('booking', crop='' if selected_crop == 'General / Auto-Detect' else selected_crop, service='Pest & Crop Protection Advisory') }}"
+                               class="btn btn-agro flex-fill">
+                                <i class="bi bi-calendar2-check me-2"></i>Book Pest &amp; Crop Protection Advisory
+                            </a>
+                            <a href="{{ url_for('experts', expert_id=2, topic='Leaf Disease: ' + result.display_name + ' (' + selected_crop + ')') }}"
+                               class="btn btn-outline-agro">
+                                <i class="bi bi-chat-dots me-1"></i>Consult Plant Expert
+                            </a>
+                        </div>
+                    </div>
+                {% else %}
+                    <div class="agro-card p-4 p-lg-5 h-100 d-flex flex-column justify-content-center text-center">
+                        <img src="{{ url_for('static', filename='images/hero-farm.svg') }}" alt="Leaf Disease Scanner" class="img-fluid rounded-4 mx-auto mb-4" style="max-height: 230px;">
+                        <h4 class="fw-bold text-success mb-2">Instant Leaf Health &amp; Disease Scanner</h4>
+                        <p class="text-muted mb-4">
+                            Capture a live leaf photo with your camera or upload an image from your device. Our computer vision &amp; ML model analyzes chlorophyll health, spots, blotches, rust, and mildew.
+                        </p>
+                        <div class="row g-2 text-start small text-muted">
+                            <div class="col-6">
+                                <div class="p-2 bg-light rounded-3"><i class="bi bi-camera text-success me-1"></i>Live Webcam &amp; Mobile Camera</div>
+                            </div>
+                            <div class="col-6">
+                                <div class="p-2 bg-light rounded-3"><i class="bi bi-upload text-success me-1"></i>Drag &amp; Drop Image Upload</div>
+                            </div>
+                            <div class="col-6">
+                                <div class="p-2 bg-light rounded-3"><i class="bi bi-activity text-success me-1"></i>Severity &amp; Spot Analysis</div>
+                            </div>
+                            <div class="col-6">
+                                <div class="p-2 bg-light rounded-3"><i class="bi bi-shield-check text-success me-1"></i>Treatment &amp; Prevention Guide</div>
+                            </div>
+                        </div>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Recent Disease Scan History -->
+        <section class="agro-card p-4">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <div>
+                    <h4 class="fw-bold text-success mb-1">
+                        <i class="bi bi-images me-2"></i>My Leaf Disease Scan History
+                    </h4>
+                    <p class="text-muted small mb-0">All camera and uploaded leaf scans saved to SQLite</p>
+                </div>
+            </div>
+
+            {% if history %}
+                <div class="table-responsive">
+                    <table class="table table-hover table-agro align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th>Leaf Photo</th>
+                                <th>Crop</th>
+                                <th>Diagnosis</th>
+                                <th>Confidence</th>
+                                <th>Severity</th>
+                                <th>Source</th>
+                                <th>Date</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for scan in history %}
+                                <tr>
+                                    <td>
+                                        <img src="{{ url_for('static', filename='uploads/diseases/' + scan.image_filename) }}"
+                                             alt="Leaf scan {{ scan.id }}" class="rounded border" width="54" height="54" style="object-fit: cover;">
+                                    </td>
+                                    <td class="fw-medium">{{ scan.crop_name }}</td>
+                                    <td>
+                                        <span class="badge {% if scan.predicted_disease == 'Healthy' %}bg-success-subtle text-success border border-success-subtle{% else %}bg-warning-subtle text-dark border border-warning-subtle{% endif %} px-3 py-2">
+                                            {{ scan.predicted_disease }}
+                                        </span>
+                                    </td>
+                                    <td class="fw-semibold text-success">{{ scan.confidence }}%</td>
+                                    <td>
+                                        {% if scan.severity == 'None' %}
+                                            <span class="badge bg-success">None</span>
+                                        {% elif scan.severity == 'High' %}
+                                            <span class="badge bg-danger">High</span>
+                                        {% else %}
+                                            <span class="badge bg-warning text-dark">{{ scan.severity }}</span>
+                                        {% endif %}
+                                    </td>
+                                    <td class="small text-capitalize">
+                                        <i class="bi {% if scan.capture_source == 'camera' %}bi-camera-video{% else %}bi-upload{% endif %} text-success me-1"></i>
+                                        {{ scan.capture_source }}
+                                    </td>
+                                    <td class="small text-muted">{{ scan.created_at }}</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <div class="text-center py-4 text-muted">
+                    <i class="bi bi-camera fs-2 text-success opacity-50"></i>
+                    <p class="mt-2 mb-0">No leaf disease scans recorded yet. Try scanning or uploading a leaf image above!</p>
+                </div>
+            {% endif %}
+        </section>
+    </main>
+
+    <footer class="agro-footer py-3 text-center small">
+        <div class="container">
+            AI Based Crop Recomendation And Plant Disese Finding System &copy; 2026 &bull; Precision Agriculture with Python Flask &amp; Scikit-Learn
+        </div>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="{{ url_for('static', filename='js/script.js') }}"></script>
+</body>
+</html>

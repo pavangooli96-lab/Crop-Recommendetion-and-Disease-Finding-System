@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Agriculture Experts | AI Based Crop Recomendation And Plant Disese Finding System</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    {% set active_page = 'experts' %}
+    {% include '_navbar.html' %}
+
+    <main class="container py-4 py-lg-5 fade-in-up">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }} alert-dismissible fade show auto-dismiss" role="alert">
+                        {{ message }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <!-- Page Header -->
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+            <div>
+                <div class="small text-uppercase fw-bold text-success mb-1">
+                    <i class="bi bi-headset me-1"></i>Direct Agronomist &amp; Plant Pathologist Support
+                </div>
+                <h1 class="h2 fw-bold text-dark mb-1">Agriculture Experts &amp; Notifications</h1>
+                <p class="text-muted small mb-0">
+                    Contact certified agriculture experts, hold direct conversations, and receive instant diagnostic alerts.
+                </p>
+            </div>
+            <div class="d-flex flex-wrap gap-2">
+                <button type="button" class="btn btn-agro rounded-pill px-3" data-bs-toggle="modal" data-bs-target="#addExpertModal">
+                    <i class="bi bi-person-plus-fill me-1"></i>Add Expert Contact
+                </button>
+                <a href="{{ url_for('booking') }}" class="btn btn-outline-agro rounded-pill px-3">
+                    <i class="bi bi-calendar2-check me-1"></i>Book Field Visit
+                </a>
+            </div>
+        </div>
+
+        <div class="row g-4 align-items-stretch mb-5">
+            <!-- Left Column: Agriculture Expert Contact Directory -->
+            <div class="col-lg-5">
+                <div class="agro-card p-3 p-lg-4 h-100">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h5 class="fw-bold text-success mb-0">
+                            <i class="bi bi-people-fill me-2"></i>Expert Contacts ({{ experts|length }})
+                        </h5>
+                        <span class="badge bg-success-subtle text-success rounded-pill px-2 py-1 small">Available</span>
+                    </div>
+
+                    <div class="d-grid gap-2" id="expertContactList">
+                        {% for exp in experts %}
+                            <a href="{{ url_for('experts', expert_id=exp.id) }}"
+                               class="expert-contact-item p-3 rounded-4 text-decoration-none {% if active_expert and active_expert.id == exp.id %}active{% endif %}">
+                                <div class="d-flex align-items-start gap-3">
+                                    <div class="expert-avatar flex-shrink-0">{{ exp.avatar_initials }}</div>
+                                    <div class="flex-grow-1 min-w-0">
+                                        <div class="d-flex justify-content-between align-items-center gap-2">
+                                            <span class="fw-bold text-dark text-truncate">{{ exp.name }}</span>
+                                            {% if exp.unread_count and exp.unread_count > 0 %}
+                                                <span class="badge bg-warning text-dark rounded-pill">{{ exp.unread_count }} new</span>
+                                            {% endif %}
+                                        </div>
+                                        <div class="small text-success fw-semibold">{{ exp.title }}</div>
+                                        <div class="small text-muted text-truncate mt-1">{{ exp.specialization }}</div>
+                                        <div class="d-flex flex-wrap gap-2 mt-2 small text-muted" style="font-size: 0.76rem;">
+                                            <span><i class="bi bi-telephone-fill text-success me-1"></i>{{ exp.phone }}</span>
+                                            <span><i class="bi bi-award text-success me-1"></i>{{ exp.experience_years }} yrs</span>
+                                        </div>
+                                        {% if exp.last_message %}
+                                            <div class="small text-muted text-truncate mt-2 pt-2 border-top" style="font-size: 0.78rem;">
+                                                <i class="bi bi-chat-dots me-1 text-success"></i>{{ exp.last_message }}
+                                            </div>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </a>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Column: Active Expert Details & Live Conversation -->
+            <div class="col-lg-7">
+                {% if active_expert %}
+                    <div class="agro-card p-3 p-lg-4 h-100 d-flex flex-column">
+                        <!-- Expert Profile & Contact Strip -->
+                        <div class="p-3 rounded-4 bg-light border mb-3">
+                            <div class="d-flex flex-wrap justify-content-between align-items-start gap-3">
+                                <div class="d-flex align-items-center gap-3">
+                                    <div class="expert-avatar expert-avatar-lg">{{ active_expert.avatar_initials }}</div>
+                                    <div>
+                                        <h5 class="fw-bold text-dark mb-0">{{ active_expert.name }}</h5>
+                                        <div class="small fw-semibold text-success">{{ active_expert.title }}</div>
+                                        <div class="small text-muted mt-1">{{ active_expert.availability }}</div>
+                                    </div>
+                                </div>
+                                <div class="d-flex flex-wrap gap-2">
+                                    <a href="tel:{{ active_expert.phone }}" class="btn btn-outline-agro btn-sm rounded-pill px-3">
+                                        <i class="bi bi-telephone me-1"></i>{{ active_expert.phone }}
+                                    </a>
+                                    <a href="mailto:{{ active_expert.email }}" class="btn btn-outline-agro btn-sm rounded-pill px-3">
+                                        <i class="bi bi-envelope me-1"></i>Email
+                                    </a>
+                                </div>
+                            </div>
+                            <p class="small text-muted mb-2 mt-2">{{ active_expert.bio }}</p>
+                            <div class="d-flex flex-wrap gap-3 small text-muted">
+                                <span><i class="bi bi-star-fill text-warning me-1"></i><strong>Specialization:</strong> {{ active_expert.specialization }}</span>
+                                <span><i class="bi bi-translate text-success me-1"></i><strong>Languages:</strong> {{ active_expert.languages }}</span>
+                            </div>
+                        </div>
+
+                        <!-- Conversation Thread -->
+                        <div class="chat-thread-box flex-grow-1 mb-3 p-3 rounded-4 border bg-white" id="expertChatMessages">
+                            {% if messages %}
+                                {% for msg in messages %}
+                                    <div class="chat-bubble-row {% if msg.sender_role == 'user' %}chat-row-user{% else %}chat-row-expert{% endif %} mb-3">
+                                        <div class="chat-bubble {% if msg.sender_role == 'user' %}chat-bubble-user{% else %}chat-bubble-expert{% endif %}">
+                                            <div class="d-flex justify-content-between align-items-center gap-3 mb-1">
+                                                <span class="fw-bold small">
+                                                    {% if msg.sender_role == 'user' %}
+                                                        <i class="bi bi-person-fill me-1"></i>You
+                                                    {% else %}
+                                                        <i class="bi bi-patch-check-fill text-success me-1"></i>{{ active_expert.name }}
+                                                    {% endif %}
+                                                </span>
+                                                <span class="chat-time">{{ msg.created_at }}</span>
+                                            </div>
+                                            {% if msg.subject and msg.sender_role == 'user' %}
+                                                <div class="small fw-semibold opacity-75 mb-1">Topic: {{ msg.subject }}</div>
+                                            {% endif %}
+                                            <div class="small mb-0">{{ msg.message }}</div>
+                                        </div>
+                                    </div>
+                                {% endfor %}
+                            {% else %}
+                                <div class="text-center py-5 text-muted" id="emptyChatPlaceholder">
+                                    <i class="bi bi-chat-heart fs-1 text-success opacity-50"></i>
+                                    <h6 class="mt-3 fw-semibold text-dark">Start a conversation with {{ active_expert.name }}</h6>
+                                    <p class="small mb-0">
+                                        Ask about soil N-P-K corrections, crop selection, leaf disease treatment, or irrigation schedules.
+                                        You will receive an expert reply and a live notification.
+                                    </p>
+                                </div>
+                            {% endif %}
+                        </div>
+
+                        <!-- Quick Prompt Chips -->
+                        <div class="d-flex flex-wrap gap-2 mb-3">
+                            <button type="button" class="btn btn-sm btn-light border rounded-pill quick-expert-prompt"
+                                    data-prompt="Please review my latest soil N-P-K report and suggest fertilizer stages.">
+                                <i class="bi bi-lightning-charge text-success me-1"></i>Review my soil report
+                            </button>
+                            <button type="button" class="btn btn-sm btn-light border rounded-pill quick-expert-prompt"
+                                    data-prompt="I scanned a plant leaf for disease. What spray schedule and precautions do you recommend?">
+                                <i class="bi bi-bug text-success me-1"></i>Leaf disease advice
+                            </button>
+                            <button type="button" class="btn btn-sm btn-light border rounded-pill quick-expert-prompt"
+                                    data-prompt="What drip irrigation frequency is best for my crop right now?">
+                                <i class="bi bi-droplet text-success me-1"></i>Irrigation schedule
+                            </button>
+                        </div>
+
+                        <!-- Send Message Form -->
+                        <form id="expertMessageForm"
+                              method="POST"
+                              action="{{ url_for('send_expert_message', expert_id=active_expert.id) }}"
+                              data-expert-id="{{ active_expert.id }}">
+                            <div class="row g-2 mb-2">
+                                <div class="col-12">
+                                    <input type="text"
+                                           class="form-control form-control-sm"
+                                           id="expertSubjectInput"
+                                           name="subject"
+                                           value="{{ prefill_topic }}"
+                                           placeholder="Topic (optional, e.g., Rice NPK balance or Tomato Leaf Blight)">
+                                </div>
+                            </div>
+                            <div class="input-group">
+                                <textarea class="form-control"
+                                          id="expertMessageInput"
+                                          name="message"
+                                          rows="2"
+                                          placeholder="Write your question to {{ active_expert.name }}..."
+                                          required></textarea>
+                                <button type="submit" class="btn btn-agro px-4 fw-semibold" id="sendExpertMsgBtn">
+                                    <i class="bi bi-send-fill me-1"></i>Send
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Notifications Inbox Section -->
+        <section id="notificationsSection" class="agro-card p-4">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+                <div>
+                    <h4 class="fw-bold text-success mb-1">
+                        <i class="bi bi-bell-fill me-2"></i>Notifications from Agriculture Experts
+                    </h4>
+                    <p class="text-muted small mb-0">
+                        Alerts when an expert replies to your message, reviews a crop/disease scan, or confirms a consultation.
+                    </p>
+                </div>
+                <form method="POST" action="{{ url_for('read_all_notifications') }}">
+                    <button type="submit" class="btn btn-outline-agro btn-sm rounded-pill px-3">
+                        <i class="bi bi-check2-all me-1"></i>Mark All as Read
+                    </button>
+                </form>
+            </div>
+
+            <div id="notificationsPageList" class="d-grid gap-2">
+                {% if notifications %}
+                    {% for notif in notifications %}
+                        <div class="p-3 rounded-4 border d-flex flex-wrap justify-content-between align-items-center gap-3 {% if not notif.is_read %}bg-success-subtle border-success-subtle{% else %}bg-white{% endif %}">
+                            <div class="d-flex align-items-start gap-3">
+                                <span class="stat-icon-box flex-shrink-0" style="width:42px;height:42px;font-size:1.1rem;">
+                                    <i class="bi {% if notif.category == 'booking' %}bi-calendar2-check{% else %}bi-chat-left-text{% endif %}"></i>
+                                </span>
+                                <div>
+                                    <div class="d-flex align-items-center gap-2 flex-wrap">
+                                        <span class="fw-bold text-dark">{{ notif.title }}</span>
+                                        {% if not notif.is_read %}
+                                            <span class="badge bg-success rounded-pill">Unread</span>
+                                        {% endif %}
+                                    </div>
+                                    <p class="small text-muted mb-1 mt-1">{{ notif.message }}</p>
+                                    <div class="small text-muted" style="font-size: 0.75rem;">
+                                        <i class="bi bi-clock me-1"></i>{{ notif.created_at }}
+                                        {% if notif.expert_name %}
+                                            &bull; <span class="text-success fw-semibold">{{ notif.expert_name }}</span>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="d-flex gap-2">
+                                <a href="{{ url_for('read_notification', notification_id=notif.id, next=notif.link_url or url_for('experts')) }}"
+                                   class="btn btn-agro btn-sm rounded-pill px-3">
+                                    Open Conversation
+                                </a>
+                            </div>
+                        </div>
+                    {% endfor %}
+                {% else %}
+                    <div class="text-center py-4 text-muted">
+                        <i class="bi bi-bell fs-2 text-success opacity-50"></i>
+                        <p class="mt-2 mb-0">No notifications yet. Send a message to any expert above to receive a reply notification.</p>
+                    </div>
+                {% endif %}
+            </div>
+        </section>
+    </main>
+
+    <!-- Add Expert Contact Modal -->
+    <div class="modal fade" id="addExpertModal" tabindex="-1" aria-labelledby="addExpertModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-lg">
+            <div class="modal-content border-0 rounded-4 shadow">
+                <div class="modal-header bg-success text-white rounded-top-4">
+                    <h5 class="modal-title fw-bold" id="addExpertModalLabel">
+                        <i class="bi bi-person-plus-fill me-2"></i>Add Agriculture Expert Contact
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <form method="POST" action="{{ url_for('add_expert') }}" class="needs-validation" novalidate>
+                    <div class="modal-body p-4">
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold small">Expert Full Name</label>
+                                <input type="text" name="name" class="form-control" placeholder="e.g., Dr. Meera Kulkarni" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold small">Role / Designation</label>
+                                <input type="text" name="title" class="form-control" placeholder="e.g., Regional Soil Agronomist" required>
+                            </div>
+                            <div class="col-md-8">
+                                <label class="form-label fw-semibold small">Specialization</label>
+                                <input type="text" name="specialization" class="form-control" placeholder="e.g., Sugarcane, Soil pH & Micronutrients" required>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label fw-semibold small">Experience (Years)</label>
+                                <input type="number" name="experience_years" class="form-control" min="0" max="60" value="8" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold small">Phone Number</label>
+                                <input type="text" name="phone" class="form-control" placeholder="e.g., +91 98765 43210" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold small">Email Address</label>
+                                <input type="email" name="email" class="form-control" placeholder="expert@agriexpert.in" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold small">Languages</label>
+                                <input type="text" name="languages" class="form-control" value="English, Hindi">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold small">Availability</label>
+                                <input type="text" name="availability" class="form-control" value="Online • Mon–Sat, 9 AM – 6 PM">
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label fw-semibold small">Short Bio / Notes</label>
+                                <textarea name="bio" class="form-control" rows="2" placeholder="Describe areas of guidance..."></textarea>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer border-0 px-4 pb-4">
+                        <button type="button" class="btn btn-light rounded-pill px-3" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-agro rounded-pill px-4">
+                            <i class="bi bi-check-lg me-1"></i>Save Expert Contact
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Live Expert Notification Toast -->
+    <div class="toast-container position-fixed bottom-0 end-0 p-3" style="z-index: 1080;">
+        <div id="expertNotificationToast" class="toast border-0 shadow-lg rounded-4" role="alert" aria-live="assertive" aria-atomic="true">
+            <div class="toast-header bg-success text-white rounded-top-4">
+                <i class="bi bi-bell-fill me-2"></i>
+                <strong class="me-auto" id="expertToastTitle">Expert Notification</strong>
+                <small>Just now</small>
+                <button type="button" class="btn-close btn-close-white ms-2" data-bs-dismiss="toast" aria-label="Close"></button>
+            </div>
+            <div class="toast-body bg-white rounded-bottom-4 small" id="expertToastBody">
+                An agriculture expert replied to your message.
+            </div>
+        </div>
+    </div>
+
+    <footer class="agro-footer py-3 text-center small">
+        <div class="container">
+            AI Based Crop Recomendation And Plant Disese Finding System &copy; 2026 &bull; Precision Agriculture with Python Flask &amp; Scikit-Learn
+        </div>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="{{ url_for('static', filename='js/script.js') }}"></script>
+</body>
+</html>
